@@ -1,0 +1,9 @@
+
+__pycache__/
+*.pyc
+*.json
+*.mp4
+*.mov
+*.env
+*.pem
+*service-account*
