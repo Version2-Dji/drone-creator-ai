@@ -1,60 +1,82 @@
 
-"""
-Drone Creator AI
-Content Strategy Engine
-Version 0.1
-"""
-
 import json
-from datetime import datetime
+import re
+import sys
+from pathlib import Path
+from datetime import datetime, timezone
 
 
-def generate_content(description):
-    description = description.strip()
+HASHTAGS = [
+    "#DroneCreator",
+    "#DJI",
+    "#DroneFootage",
+    "#Cinematic",
+    "#AerialView",
+    "#DroneVideo",
+    "#TikTokDrones",
+]
 
-    if not description:
-        raise ValueError("Bitte eine Videobeschreibung eingeben.")
 
-    hook = "Diese DJI-Aufnahme musst du sehen! 🚁"
+def describe_video(filename):
+    name = Path(filename).stem
+    words = re.sub(r"[_-]+", " ", name).strip()
+
+    if not words:
+        return "Ein beeindruckender Drohnenmoment"
+
+    return words.replace("  ", " ").capitalize()
+
+
+def generate_content(filename):
+    description = describe_video(filename)
+
+    hook_options = [
+        "Warte, bis du diese Perspektive siehst! 🚁",
+        "So sieht die Welt aus der DJI-Perspektive aus!",
+        "Diese Drohnenaufnahme verdient mehr Aufmerksamkeit! 🔥",
+    ]
+
+    # Für jedes Video wird ein Hook aus dem Dateinamen abgeleitet.
+    index = sum(ord(char) for char in filename) % len(hook_options)
+    hook = hook_options[index]
 
     caption = (
-        f"{description}\n\n"
-        "Gefilmt mit DJI. Welche Aufnahme gefällt dir am besten?"
+        f"{description} 🚁\n\n"
+        "Cinematic Perspektiven aus der Luft – aufgenommen mit DJI.\n"
+        "Würdest du hier auch fliegen? Schreib es in die Kommentare!"
     )
-
-    hashtags = [
-        "#DroneCreator",
-        "#DJI",
-        "#DroneFootage",
-        "#DronePhotography",
-        "#Cinematic",
-        "#AerialView",
-    ]
 
     return {
         "account": "Drone Creator",
+        "video": filename,
         "description": description,
+        "style": "Cinematic + TikTok Viral",
         "hook": hook,
         "caption": caption,
-        "hashtags": hashtags,
-        "created_at": datetime.now().isoformat(),
+        "hashtags": HASHTAGS,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "status": "Entwurf – vor Veröffentlichung prüfen"
     }
 
 
 if __name__ == "__main__":
-    print("🚁 DRONE CREATOR AI")
-    print("-------------------")
+    if len(sys.argv) != 3:
+        print("Aufruf: python content_strategy.py VIDEO AUSGABE.json")
+        raise SystemExit(1)
 
-    video = input("Was ist auf deinem DJI-Video zu sehen? ")
+    video = sys.argv[1]
+    output = Path(sys.argv[2])
 
     result = generate_content(video)
 
-    print("\n--- DEIN TIKTOK CONTENT ---")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        json.dumps(result, indent=4, ensure_ascii=False),
+        encoding="utf-8"
+    )
+
+    print("TikTok-Content erstellt:")
     print("HOOK:", result["hook"])
-    print("\nCAPTION:", result["caption"])
-    print("\nHASHTAGS:", " ".join(result["hashtags"]))
-
-    with open("content_output.json", "w", encoding="utf-8") as file:
-        json.dump(result, file, indent=4, ensure_ascii=False)
-
-    print("\nContent erfolgreich erstellt!")
+    print("CAPTION:", result["caption"])
+    print("HASHTAGS:", " ".join(result["hashtags"]))
+    print("Gespeichert:", output)
