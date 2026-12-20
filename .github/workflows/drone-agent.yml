@@ -25,32 +25,37 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Check FFmpeg
-        run: ffprobe -version
-
-      - name: Check Python files
+      - name: Install Python packages
         run: |
-          python -m compileall -q ai-agent video-editor
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Test content generator
+      - name: Download DJI videos from Google Drive
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: |
-          printf "Cinematic DJI drone footage over the ocean" | python ai-agent/content_strategy.py
+          python ai-agent/drive_downloader.py
 
-      - name: Create sample DJI video
+      - name: Check downloaded videos
         run: |
-          ffmpeg -f lavfi \
-            -i color=c=blue:s=1280x720:d=2 \
-            -r 30 -pix_fmt yuv420p \
-            -y sample.mp4
+          find downloads -maxdepth 1 -type f -print
+          if ! find downloads -maxdepth 1 -type f | grep -q .; then
+            echo "Keine Dateien heruntergeladen."
+            exit 1
+          fi
 
-      - name: Analyze sample video
+      - name: Analyze downloaded videos
         run: |
-          python video-editor/video_analyzer.py sample.mp4
+          for video in downloads/*; do
+            if [ -f "$video" ]; then
+              echo "Analysiere: $video"
+              python video-editor/video_analyzer.py "$video"
+            fi
+          done
 
-      - name: Save test results
+      - name: Save analysis report
         uses: actions/upload-artifact@v4
         with:
-          name: drone-creator-test-results
-          path: |
-            video_analysis.json
-            content_output.json
+          name: drone-creator-video-analysis
+          path: video_analysis.json
+          if-no-files-found: error
