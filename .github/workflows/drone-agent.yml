@@ -30,6 +30,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Check Python files
+        run: |
+          python -m compileall -q ai-agent video-editor
+
       - name: Download DJI videos from Google Drive
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -38,24 +42,46 @@ jobs:
 
       - name: Check downloaded videos
         run: |
+          mkdir -p downloads edited reports
+
+          echo "Gefundene Dateien:"
           find downloads -maxdepth 1 -type f -print
+
           if ! find downloads -maxdepth 1 -type f | grep -q .; then
-            echo "Keine Dateien heruntergeladen."
+            echo "Keine Videos im Google Drive gefunden."
             exit 1
           fi
 
-      - name: Analyze downloaded videos
+      - name: Analyze and edit DJI videos
         run: |
           for video in downloads/*; do
             if [ -f "$video" ]; then
-              echo "Analysiere: $video"
+
+              filename=$(basename "$video")
+              name="${filename%.*}"
+
+              echo "Analysiere: $filename"
+
               python video-editor/video_analyzer.py "$video"
+
+              cp video_analysis.json \
+                "reports/${name}_analysis.json"
+
+              echo "Bearbeite: $filename"
+
+              python video-editor/auto_editor.py \
+                "$video" \
+                "edited/${name}_tiktok.mp4"
+
             fi
           done
 
-      - name: Save analysis report
+      - name: Save edited videos and reports
         uses: actions/upload-artifact@v4
         with:
-          name: drone-creator-video-analysis
-          path: video_analysis.json
+          name: drone-creator-edited-videos
+          path: |
+            edited/*.mp4
+            reports/*.json
           if-no-files-found: error
+          retention-days: 7
