@@ -1,0 +1,56 @@
+
+name: Drone Creator AI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drone-agent:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Check FFmpeg
+        run: ffprobe -version
+
+      - name: Check Python files
+        run: |
+          python -m compileall -q ai-agent video-editor
+
+      - name: Test content generator
+        run: |
+          printf "Cinematic DJI drone footage over the ocean" | python ai-agent/content_strategy.py
+
+      - name: Create sample DJI video
+        run: |
+          ffmpeg -f lavfi \
+            -i color=c=blue:s=1280x720:d=2 \
+            -r 30 -pix_fmt yuv420p \
+            -y sample.mp4
+
+      - name: Analyze sample video
+        run: |
+          python video-editor/video_analyzer.py sample.mp4
+
+      - name: Save test results
+        uses: actions/upload-artifact@v4
+        with:
+          name: drone-creator-test-results
+          path: |
+            video_analysis.json
+            content_output.json
